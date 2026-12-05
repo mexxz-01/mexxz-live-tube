@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#08090D</color>
+    <color name="surface_card">#11131B</color>
+    <color name="surface_elevated">#181C28</color>
+    <color name="border_subtle">#26FFFFFF</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_muted">#94A3B8</color>
+    <color name="accent_red">#FF0033</color>
+    <color name="emerald">#22C55E</color>
+    <color name="amber">#F59E0B</color>
+</resources>

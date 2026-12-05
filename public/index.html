@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mexxz Live Tube — Real-Time YouTube &amp; Instagram Meter</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- Named Subscriber Broadcast Alert (works in Dashboard & OBS Overlay) -->
+    <div id="subAlertBanner" class="sub-alert-banner" hidden role="status" aria-live="assertive">
+      <div class="sub-alert-avatar-wrap">
+        <img id="subAlertAvatar" class="sub-alert-avatar" alt="Subscriber avatar" hidden />
+        <div id="subAlertInitials" class="sub-alert-initials">★</div>
+      </div>
+      <div class="sub-alert-body">
+        <span class="sub-alert-kicker">NEW SUBSCRIBER</span>
+        <strong id="subAlertName" class="sub-alert-name">Welcome!</strong>
+        <span id="subAlertSubtext" class="sub-alert-subtext">Thanks for subscribing!</span>
+      </div>
+    </div>
+
+    <!-- Milestone celebration toast -->
+    <div id="milestoneToast" class="milestone-toast" hidden>
+      <span class="milestone-badge">MILESTONE</span>
+      <strong id="milestoneToastText">Milestone Reached!</strong>
+    </div>
+
+    <!-- Floating Exit button when previewing OBS mode interactively -->
+    <button id="exitObsBtn" class="exit-obs-btn" hidden type="button">
+      Exit OBS Preview
+    </button>
+
+    <div id="appShell" class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <span class="play-triangle"></span>
+          </div>
+          <div>
+            <h1 class="brand-title">Mexxz Live Tube <span class="brand-pro">LIVE</span></h1>
+            <p class="brand-sub">YouTube &amp; Instagram Live Meter</p>
+          </div>
+        </div>
+
+        <div class="platform-switch" role="tablist" aria-label="Platform">
+          <button id="platformYtBtn" class="platform-btn is-active" type="button">YouTube</button>
+          <button id="platformIgBtn" class="platform-btn" type="button">Instagram</button>
+        </div>
+
+        <!-- Live Channel Search -->
+        <div class="search-container" id="searchContainer">
+          <form id="channelSearchForm" class="search-form" autocomplete="off">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="channelSearchInput"
+              class="search-input"
+              type="text"
+              placeholder="Search any YouTube channel, @handle, URL, or UC ID..."
+              aria-label="Search YouTube channel"
+            />
+            <button class="btn btn-primary btn-sm" type="submit">Track</button>
+          </form>
+          <div id="searchDropdown" class="search-dropdown" hidden></div>
+        </div>
+
+        <div class="topbar-actions">
+          <div id="connectionPill" class="status-pill is-live">
+            <span class="live-dot"></span>
+            <span id="connectionPillText">LIVE • 15s</span>
+          </div>
+
+          <button id="syncNowBtn" class="btn btn-ghost" type="button" title="Refresh from YouTube now">
+            Sync
+          </button>
+
+          <button id="voiceToggleBtn" class="btn btn-ghost" type="button" title="Toggle Voice & Sound Alerts">
+            <span id="voiceToggleIcon">🔊</span>
+          </button>
+
+          <button id="obsPreviewBtn" class="btn btn-ghost" type="button">
+            OBS Overlay
+          </button>
+
+          <button id="openSettingsBtn" class="btn btn-primary" type="button">
+            API &amp; Alerts
+          </button>
+        </div>
+      </header>
+
+      <main class="dashboard-main">
+        <!-- Hero Meter Card -->
+        <section class="hero-card" id="heroMeterCard">
+          <div id="heroBanner" class="hero-banner" aria-hidden="true"></div>
+
+          <div class="hero-content">
+            <div class="hero-header">
+              <div class="channel-identity">
+                <div class="avatar-wrap">
+                  <img id="channelAvatar" class="channel-avatar" alt="Channel avatar" hidden />
+                  <div id="channelAvatarFallback" class="channel-avatar-fallback">MX</div>
+                </div>
+                <div class="channel-meta">
+                  <div class="channel-title-row">
+                    <h2 id="channelTitle" class="channel-title">Loading @mexxz_editz...</h2>
+                    <span id="sourceBadge" class="source-badge">YouTube Live</span>
+                    <button id="pinChannelBtn" class="btn btn-xs btn-ghost" type="button">
+                      + Pin
+                    </button>
+                  </div>
+                  <p id="channelHandle" class="channel-handle">@mexxz_editz • Connecting...</p>
+                </div>
+              </div>
+
+              <div class="hero-right-meta">
+                <div class="stat-chip" id="viewsChip" hidden>
+                  <span class="chip-label">Total Views</span>
+                  <strong id="viewsValue">—</strong>
+                </div>
+                <div class="stat-chip" id="videosChip">
+                  <span class="chip-label">Videos</span>
+                  <strong id="videosValue">—</strong>
+                </div>
+                <div class="stat-chip">
+                  <span class="chip-label">Session Delta</span>
+                  <strong id="heroDeltaValue" class="delta-neutral">+0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="odometer-stage">
+              <div id="odometer" class="odometer" aria-live="polite"></div>
+              <div class="odometer-subline">
+                <span id="odometerCaption" class="odometer-caption">SUBSCRIBERS</span>
+                <span id="countdownText" class="countdown-pill">Next sync in 15s</span>
+              </div>
+            </div>
+
+            <!-- Goal Progress Meter -->
+            <div class="goal-meter-section">
+              <div class="goal-meter-header">
+                <div class="goal-label-group">
+                  <span class="goal-tag" id="goalTagBadge">NEXT MILESTONE</span>
+                  <strong id="goalTitleText">Target: —</strong>
+                </div>
+                <div class="goal-numbers">
+                  <span id="goalRemainingText">—</span>
+                  <span class="goal-pct-pill" id="goalPctText">0.0%</span>
+                </div>
+              </div>
+
+              <div
+                class="meter-track"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+                id="goalProgressBar"
+              >
+                <div class="meter-fill" id="goalMeterFill">
+                  <span class="meter-glint"></span>
+                </div>
+              </div>
+
+              <div class="goal-meter-footer">
+                <span id="goalStartLabel">Baseline: —</span>
+                <div class="goal-quick-actions">
+                  <label class="inline-goal-label" for="quickGoalInput">Custom Goal:</label>
+                  <input
+                    id="quickGoalInput"
+                    class="inline-goal-input"
+                    type="number"
+                    min="1"
+                    step="1"
+                    aria-label="Target subscriber goal"
+                  />
+                  <button id="applyQuickGoalBtn" class="btn btn-xs" type="button">Set</button>
+                  <button id="autoGoalBtn" class="btn btn-xs btn-ghost" type="button">Auto</button>
+                </div>
+                <span id="goalEndLabel">Target: —</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid" aria-label="Channel Telemetry">
+          <article class="kpi-card">
+            <span class="kpi-label">Session Gain</span>
+            <strong id="kpiSessionGain" class="kpi-value">+0</strong>
+            <span id="kpiSessionSub" class="kpi-sub">Tracking since load</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Observed Velocity</span>
+            <strong id="kpiRatePerMin" class="kpi-value">0.0 / min</strong>
+            <span id="kpiRatePerHour" class="kpi-sub">0 / hr</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Next Creator Award</span>
+            <strong id="kpiAwardTier" class="kpi-value">—</strong>
+            <span id="kpiAwardSub" class="kpi-sub">YouTube Play Button tier</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Goal ETA</span>
+            <strong id="kpiEta" class="kpi-value">—</strong>
+            <span id="kpiSyncMeta" class="kpi-sub">Synced: —</span>
+          </article>
+        </section>
+
+        <!-- Bottom Grid: Trajectory Chart + Subscriber Alerts & Watchlist -->
+        <section class="bottom-grid">
+          <article class="panel chart-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Live Subscriber Trajectory</h3>
+                <p class="panel-sub" id="chartSubtitle">Real-time polled snapshots</p>
+              </div>
+              <div class="panel-actions">
+                <button id="clearHistoryBtn" class="btn btn-xs btn-ghost" type="button">
+                  Reset Chart
+                </button>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="liveChart"></canvas>
+              <div id="chartTooltip" class="chart-tooltip" hidden></div>
+            </div>
+
+            <div class="sub-alerts-box">
+              <div class="sub-alerts-header">
+                <div>
+                  <h4 class="feed-heading" style="margin: 0;">Recent Named Subscribers</h4>
+                  <p id="oauthStatusLine" class="panel-sub">
+                    Connect YouTube OAuth in API &amp; Alerts to receive real subscriber names.
+                  </p>
+                </div>
+                <button id="connectOauthQuickBtn" class="btn btn-xs btn-primary" type="button">
+                  Connect YouTube OAuth
+                </button>
+              </div>
+              <ul id="recentSubscribersList" class="recent-subs-list"></ul>
+            </div>
+          </article>
+
+          <article class="panel watchlist-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Tracked Channels</h3>
+                <p class="panel-sub">Click any channel to switch live meter</p>
+              </div>
+            </div>
+
+            <div id="watchlistGrid" class="watchlist-grid"></div>
+
+            <div class="feed-section">
+              <h4 class="feed-heading">Telemetry Log</h4>
+              <ul id="activityFeed" class="activity-feed"></ul>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <!-- API, OAuth, Alerts & OBS Modal -->
+    <div id="settingsModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="modal-header">
+          <h2 id="settingsModalTitle">YouTube API, Named Alerts &amp; OBS Setup</h2>
+          <button id="closeSettingsBtn" class="btn btn-xs btn-ghost" type="button">✕</button>
+        </div>
+
+        <form id="settingsForm" class="modal-body">
+          <div class="form-section">
+            <h3>1. Channel &amp; YouTube Data API v3 Key</h3>
+            <div class="field-grid">
+              <label class="field">
+                <span>Channel (@handle or UC ID)</span>
+                <input id="ytChannelInput" type="text" placeholder="@mexxz_editz" />
+              </label>
+              <label class="field">
+                <span>Poll Interval</span>
+                <select id="ytIntervalSelect">
+                  <option value="5">5 seconds</option>
+                  <option value="10">10 seconds</option>
+                  <option value="15">15 seconds (Recommended)</option>
+                  <option value="30">30 seconds</option>
+                  <option value="60">60 seconds</option>
+                </select>
+              </label>
+            </div>
+            <div class="field-grid" style="margin-top: 10px;">
+              <label class="field">
+                <span>YouTube Data API v3 Key (Optional)</span>
+                <input
+                  id="ytApiKeyInput"
+                  type="password"
+                  placeholder="Server key configured (leave blank to use saved key)"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>2. Named Subscriber Announcements (OAuth 2.0)</h3>
+            <p class="field-hint" style="margin-top: 0; margin-bottom: 10px;">
+              YouTube only reveals subscriber names to the channel owner via OAuth 2.0
+              (<code>subscriptions.list?mySubscribers=true</code>, for subscribers whose
+              subscriptions are public). Add this Authorized Redirect URI in Google Cloud Console:
+            </p>
+            <div class="obs-url-box" style="margin-top: 0; margin-bottom: 12px;">
+              <input id="oauthRedirectOutput" type="text" readonly />
+              <button id="copyRedirectBtn" class="btn btn-sm" type="button">Copy URI</button>
+            </div>
+
+            <div class="field-grid">
+              <label class="field">
+                <span>Google OAuth Client ID</span>
+                <input id="oauthClientIdInput" type="text" placeholder="Saved on server (leave blank to keep)" />
+              </label>
+              <label class="field">
+                <span>Google OAuth Client Secret</span>
+                <input id="oauthClientSecretInput" type="password" placeholder="Saved on server (leave blank to keep)" autocomplete="off" />
+              </label>
+            </div>
+
+            <div class="oauth-action-row">
+              <button id="saveAndConnectOauthBtn" class="btn btn-primary btn-sm" type="button">
+                Save &amp; Sign in with YouTube
+              </button>
+              <button id="disconnectOauthBtn" class="btn btn-ghost btn-sm" type="button" hidden>
+                Disconnect OAuth
+              </button>
+              <span id="oauthModalBadge" class="source-badge">Not Connected</span>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>3. Voice &amp; Sound Announcements</h3>
+            <div class="field-grid">
+              <label class="checkbox-field">
+                <input id="soundEnabledInput" type="checkbox" checked />
+                <span>Play chime on new subscriber</span>
+              </label>
+              <label class="checkbox-field">
+                <input id="voiceEnabledInput" type="checkbox" checked />
+                <span>Speak subscriber name aloud (TTS)</span>
+              </label>
+              <label class="checkbox-field">
+                <input id="milestoneSoundInput" type="checkbox" checked />
+                <span>Fanfare &amp; confetti on milestone</span>
+              </label>
+              <label class="field">
+                <span>Volume (<span id="volumePctLabel">80%</span>)</span>
+                <input id="soundVolumeInput" type="range" min="0" max="100" value="80" />
+              </label>
+            </div>
+
+            <div class="field-grid" style="margin-top: 10px;">
+              <label class="field">
+                <span>Voice Announcement Template</span>
+                <input
+                  id="voiceTemplateInput"
+                  type="text"
+                  value="New subscriber! Welcome {name}!"
+                />
+              </label>
+              <label class="field">
+                <span>Test Named Alert (Preview Banner + Voice)</span>
+                <div class="inline-test-row">
+                  <input id="testSubNameInput" type="text" placeholder="Rohan" value="Rohan" />
+                  <button id="testSubAlertBtn" class="btn btn-sm" type="button">Announce</button>
+                </div>
+              </label>
+            </div>
+            <p class="field-hint">
+              External tools / StreamElements / bots can also trigger named announcements anytime by
+              sending <code>POST /api/alert</code> with JSON <code>{"name":"Alex"}</code>.
+            </p>
+          </div>
+
+          <div class="form-section">
+            <h3>4. OBS Browser Source Overlay</h3>
+            <div class="field-grid">
+              <label class="field">
+                <span>Overlay Background</span>
+                <select id="obsBgSelect">
+                  <option value="transparent">Transparent (OBS Browser Source)</option>
+                  <option value="dark">Dark Studio Card</option>
+                  <option value="chroma">Chroma Key Green (#00FF00)</option>
+                </select>
+              </label>
+            </div>
+            <div class="obs-url-box">
+              <input id="obsUrlOutput" type="text" readonly />
+              <button id="copyObsUrlBtn" class="btn btn-sm" type="button">Copy URL</button>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="cancelSettingsBtn" class="btn btn-ghost" type="button">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save &amp; Sync</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

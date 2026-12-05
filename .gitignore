@@ -1,0 +1,10 @@
+.pulsesub-secrets.json
+.env
+node_modules/
+.DS_Store
+Thumbs.db
+android/build/
+android/*.apk
+android/*.idsig
+android/*.keystore
+android/app/src/main/assets/local_config.json
